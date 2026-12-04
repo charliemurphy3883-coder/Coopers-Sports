@@ -111,7 +111,7 @@ const API = 'https://site.api.espn.com/apis/site/v2/sports/';
 const API2 = 'https://site.api.espn.com/apis/v2/sports/';
 const TZ = 'Australia/Sydney';
 
-const S = { league:'nba', tab:'scores', sel:null, boxTeam:0,
+const S = { league:'nba', tab:'results', sel:null, boxTeam:0,
   games:{}, teams:{}, ladder:{}, detail:null, err:{}, updated:null };
 let favs = [];
 try { favs = JSON.parse(localStorage.getItem('cooper-favs') || 'null') || []; } catch(e) { favs = []; }
@@ -176,7 +176,7 @@ function logoHTML(t, cls) {
 
 /* ---------- loading ---------- */
 async function loadScores(k, offsets) {
-  offsets = offsets || [-2,-1,0,1,2,3,4];
+  offsets = offsets || [-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4];
   const res = await Promise.allSettled(offsets.map(o => getJSON(lurl(k, 'scoreboard?dates=' + ymd(o)))));
   const ok = res.filter(r => r.status === 'fulfilled');
   if (!ok.length) { S.err[k] = true; return; }
@@ -221,13 +221,20 @@ function toggleFav(k, t) {
   saveFavs(); renderHome(); renderDetail();
 }
 async function seedFavs() {
-  try { if (localStorage.getItem('cooper-favs')) return; } catch(e) {}
+  let seeded = [];
+  try { seeded = JSON.parse(localStorage.getItem('cooper-seeded') || '[]'); } catch(e) {}
   for (const [k, word] of DEFAULT_FAVS) {
+    const key = k + ':' + word;
+    if (seeded.includes(key)) continue;
     try {
       const t = (await loadTeams(k)).find(x => x.name.includes(word));
-      if (t && !isFav(k, t.id)) favs.push({k, id:t.id, name:t.name, short:t.short, abbr:t.abbr, logo:t.logo, color:t.color});
+      if (t) {
+        if (!isFav(k, t.id)) favs.push({k, id:t.id, name:t.name, short:t.short, abbr:t.abbr, logo:t.logo, color:t.color});
+        seeded.push(key);
+      }
     } catch(e) {}
   }
+  try { localStorage.setItem('cooper-seeded', JSON.stringify(seeded)); } catch(e) {}
   saveFavs(); renderHome();
 }
 
@@ -265,8 +272,8 @@ function gameCard(g) {
 function renderList() {
   const k = S.league, lg = LEAGUES[k];
   let h = '<div class="head"><button class="back" data-go="home" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><h1 style="font-size:28px">' + lg.name + '</h1></div>';
-  h += '<div class="tabs">' + [['scores','Scores'],['ladder','Ladder'],['teams','Teams']].map(([t, n]) => '<button class="pill' + (S.tab === t ? ' on' : '') + '" data-tab="' + t + '">' + n + '</button>').join('') + '</div>';
-  if (S.tab === 'scores') {
+  h += '<div class="tabs">' + [['results','Results'],['scores','Upcoming'],['ladder','Ladder'],['teams','Teams']].map(([t, n]) => '<button class="pill' + (S.tab === t ? ' on' : '') + '" data-tab="' + t + '">' + n + '</button>').join('') + '</div>';
+  if (S.tab === 'scores' || S.tab === 'results') {
     const gs = S.games[k];
     if (!gs) h += '<p class="msg">Loading games…</p>';
     else if (S.err[k] && !gs.length) h += '<p class="msg">Couldn\'t load ' + esc(lg.name) + ' games right now. Check the internet and try again.</p>';
@@ -274,12 +281,12 @@ function renderList() {
     else {
       const live = gs.filter(g => g.state === 'in');
       if (live.length) h += '<div class="lbl" style="color:var(--orange)"><span class="dot"></span>Live now</div>' + live.map(gameCard).join('');
-      const byDay = {};
-      gs.filter(g => g.state !== 'in').forEach(g => (byDay[dayKey(g.date)] = byDay[dayKey(g.date)] || []).push(g));
-      const today = dayKey(new Date());
+      const res = S.tab === 'results', byDay = {};
+      gs.filter(g => res ? g.state === 'post' : g.state === 'pre').forEach(g => (byDay[dayKey(g.date)] = byDay[dayKey(g.date)] || []).push(g));
       const keys = Object.keys(byDay).sort();
-      const future = keys.filter(x => x >= today), past = keys.filter(x => x < today).reverse();
-      [...future, ...past].forEach(d => { h += '<div class="lbl">' + esc(dayLabel(d)) + '</div>' + byDay[d].map(gameCard).join(''); });
+      if (res) keys.reverse();
+      if (!keys.length) h += '<p class="empty">' + (res ? 'No results in the last week.' : 'No games coming up this week.') + (k === 'nrl' ? '<br>The NRL season starts in March.' : '') + '</p>';
+      keys.forEach(d => { const list = res ? byDay[d].slice().reverse() : byDay[d]; h += '<div class="lbl">' + esc(dayLabel(d)) + '</div>' + list.map(gameCard).join(''); });
     }
     if (S.updated) h += '<div class="upd">Updated ' + timeStr(S.updated) + ' · refreshes by itself</div>';
   } else if (S.tab === 'ladder') {
@@ -410,7 +417,7 @@ async function openTeam(k, id) {
   }
 }
 async function setLeague(k) {
-  S.league = k; S.tab = 'scores'; renderHome(); renderList(); go('list');
+  S.league = k; S.tab = 'results'; renderHome(); renderList(); go('list');
   if (!S.games[k]) { await loadScores(k); if (S.league === k) renderList(); }
 }
 async function setTab(t) {
