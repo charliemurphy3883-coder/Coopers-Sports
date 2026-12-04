@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cooper's Sports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{--bg:#0F1419;--side:#151B22;--card:#1A2129;--line:#222B35;--ink:#FFFFFF;--dim:#A9B4C0;--orange:#FF7A1A;--green:#2BB673;--blue:#3D8BFD;--live:#FF4D4D}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.app{display:grid;flex:1;min-height:0}
+#alert:empty{display:none}
+#alert{padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;overflow-x:auto;background:#0B0F13}
+.al{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 14px;font-weight:700;font-size:14px;flex:none;min-height:44px}
+.al img{width:28px;height:28px;object-fit:contain}
+@media (max-width:899px){#alert:not(:empty)+.app .col{padding-top:16px}}
+.col{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(env(safe-area-inset-top),20px) 18px calc(env(safe-area-inset-bottom) + 24px)}
+#home{background:var(--side)}
+#detail{transition:background .3s}
+@media (min-width:900px){
+ .app{grid-template-columns:260px 390px minmax(0,1fr)}
+ #list{border-right:1px solid var(--line)}
+ .back{display:none!important}
+}
+@media (max-width:899px){
+ .col{display:none}
+ .app[data-screen=home] #home,.app[data-screen=list] #list,.app[data-screen=detail] #detail{display:block}
+}
+.title{font-size:30px;margin:8px 0 18px}
+.sport{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:18px;padding:16px;margin-bottom:10px;background:var(--card)}
+.sport svg{flex:none}
+.sport b{display:block;font-size:19px;font-family:'Space Grotesk',sans-serif}
+.sport small{font-size:13px;font-weight:600;opacity:.9}
+.leagues{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 12px}
+.pill{background:var(--card);border-radius:99px;padding:10px 16px;font-weight:700;font-size:14px;min-height:40px}
+.pill.on{background:var(--orange);color:#1A0E05}
+.lbl{font-size:12px;letter-spacing:1px;font-weight:700;color:var(--dim);margin:20px 0 8px;text-transform:uppercase}
+.fav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 6px;border-radius:12px;font-weight:600}
+.fav:hover,.fav:focus-visible{background:var(--card)}
+.logo{width:34px;height:34px;object-fit:contain;flex:none}
+.logo.big{width:84px;height:84px}
+.logo.mid{width:56px;height:56px}
+.ph{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#334;font-size:10px;font-weight:700}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.back{width:44px;height:44px;border-radius:50%;background:var(--card);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.game{display:block;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;border:2px solid transparent}
+.game.sel{border-color:var(--orange)}
+.row{display:flex;align-items:center;gap:10px;padding:3px 0}
+.row .nm{flex:1;font-weight:600}
+.row .sc{font-family:'Space Grotesk',sans-serif;font-size:21px;font-weight:700}
+.row.lose{opacity:.6}
+.st{font-size:12px;font-weight:700;color:var(--dim);margin-top:4px}
+.st.live{color:var(--orange)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);margin-right:6px;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.3}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 6px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-size:11px;color:inherit;opacity:.75;letter-spacing:.5px}
+tbody tr{border-top:1px solid rgba(255,255,255,.08)}
+.tname{display:flex;align-items:center;gap:8px;white-space:normal}
+.tname img{width:24px;height:24px;object-fit:contain}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px}
+.tm{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:14px;background:var(--card);font-size:12px;font-weight:600;text-align:center}
+.tm img{width:48px;height:48px;object-fit:contain}
+.box{border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.hero{display:flex;align-items:center;justify-content:space-around;gap:8px;text-align:center;border-radius:20px;padding:18px 10px;margin-bottom:16px}
+.hero .big{font-family:'Space Grotesk',sans-serif;font-size:clamp(34px,7vw,48px);font-weight:700;line-height:1}
+.hero button{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;max-width:34%}
+.msg{padding:24px 8px;color:inherit;opacity:.8;text-align:center}
+.star{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:10px 18px;font-weight:700;font-size:14px;margin-top:12px}
+.tabs{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
+.upd{font-size:12px;color:var(--dim);margin-top:16px;text-align:center}
+.scroll{overflow-x:auto}
+.empty{opacity:.75;text-align:center;padding:40px 10px}
+</style>
+</head>
+<body>
+<div id="alert" aria-live="polite"></div>
+<div class="app" id="app" data-screen="home">
+  <section class="col" id="home"></section>
+  <section class="col" id="list"></section>
+  <section class="col" id="detail"></section>
+</div>
+<script>
+{
+const LEAGUES = {
+  nba:  {sport:'basketball',  lg:'nba',   name:'NBA',            group:'bb'},
+  nbl:  {sport:'basketball',  lg:'nbl',   name:'NBL',            group:'bb'},
+  epl:  {sport:'soccer',      lg:'eng.1', name:'Premier League', group:'fb'},
+  liga: {sport:'soccer',      lg:'esp.1', name:'La Liga',        group:'fb'},
+  nrl:  {sport:'rugby-league',lg:'3',     name:'NRL',            group:'rl'}
+};
+const GROUPS = {
+  bb:{name:'Basketball',  color:'#FF7A1A', ink:'#1A0E05', leagues:['nba','nbl'],
+      icon:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2v20M5 5c3 3 3 11 0 14M19 5c-3 3-3 11 0 14"/>'},
+  fb:{name:'Football',    color:'#2BB673', ink:'#04170D', leagues:['epl','liga'],
+      icon:'<circle cx="12" cy="12" r="10"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 7V2.5M16 10l5-1M14.5 14.5l3 4M9.5 14.5l-3 4M8 10L3 9"/>'},
+  rl:{name:'Rugby League',color:'#3D8BFD', ink:'#040F22', leagues:['nrl'],
+      icon:'<ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(-35 12 12)"/><path d="M8.5 15.5l7-7M10 12l2 2M12 10l2 2"/>'}
+};
+const DEFAULT_FAVS = [['nba','Warriors'],['liga','Barcelona'],['nrl','Panthers'],['nrl','Sharks']];
+const API = 'https://site.api.espn.com/apis/site/v2/sports/';
+const API2 = 'https://site.api.espn.com/apis/v2/sports/';
+const TZ = 'Australia/Sydney';
+
+const S = { league:'nba', tab:'scores', sel:null, boxTeam:0,
+  games:{}, teams:{}, ladder:{}, detail:null, err:{}, updated:null };
+let favs = [];
+try { favs = JSON.parse(localStorage.getItem('cooper-favs') || 'null') || []; } catch(e) { favs = []; }
+const saveFavs = () => { try { localStorage.setItem('cooper-favs', JSON.stringify(favs)); } catch(e) {} };
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L = () => LEAGUES[S.league];
+const isBB = k => LEAGUES[k].sport === 'basketball';
+
+async function getJSON(url) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try { const r = await fetch(url, {signal:ctl.signal}); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const lurl = (k, path) => API + LEAGUES[k].sport + '/' + LEAGUES[k].lg + '/' + path;
+
+/* ---------- time helpers (always Sydney) ---------- */
+const dayKey = d => new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(d);
+const timeStr = d => new Intl.DateTimeFormat('en-AU', {timeZone:TZ, hour:'numeric', minute:'2-digit'}).format(d).replace(' ', '');
+const dateStr = d => new Intl.DateTimeFormat('en-AU', {timeZone:TZ, weekday:'short', day:'numeric', month:'short'}).format(d);
+function dayLabel(key) {
+  const now = new Date(), t = dayKey(now);
+  const y = dayKey(new Date(now - 864e5)), tm = dayKey(new Date(+now + 864e5));
+  if (key === t) return 'Today'; if (key === y) return 'Yesterday'; if (key === tm) return 'Tomorrow';
+  const [a,b,c] = key.split('-').map(Number);
+  return dateStr(new Date(Date.UTC(a, b-1, c, 2)));
+}
+const ymd = off => { const d = new Date(Date.now() + off*864e5); return d.getUTCFullYear() + String(d.getUTCMonth()+1).padStart(2,'0') + String(d.getUTCDate()).padStart(2,'0'); };
+
+/* ---------- colours ---------- */
+function hex(c, fb) { c = String(c || '').replace('#',''); return /^[0-9a-f]{6}$/i.test(c) ? '#' + c : fb; }
+function lum(h) {
+  const n = parseInt(h.slice(1), 16), ch = [n>>16 & 255, n>>8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v/12.92 : ((v+.055)/1.055) ** 2.4; });
+  return .2126*ch[0] + .7152*ch[1] + .0722*ch[2];
+}
+const inkOn = h => lum(h) > .35 ? '#111111' : '#FFFFFF';
+const shade = h => lum(h) > .35 ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.28)';
+
+/* ---------- data shaping ---------- */
+function teamOf(c) {
+  const t = c.team || {};
+  return { id:String(t.id), name:t.displayName || t.name || '', short:t.shortDisplayName || t.name || t.displayName || '',
+    abbr:t.abbreviation || '', logo:t.logo || (t.logos && t.logos[0] && t.logos[0].href) || '',
+    color:hex(t.color, '#334455'), alt:hex(t.alternateColor, '#FFFFFF'),
+    score: c.score == null ? '' : (typeof c.score === 'object' ? (c.score.displayValue ?? c.score.value ?? '') : c.score),
+    home:c.homeAway === 'home', winner:!!c.winner };
+}
+function gameOf(e) {
+  const comp = (e.competitions && e.competitions[0]) || {};
+  const st = (comp.status || e.status || {}).type || {};
+  const cs = (comp.competitors || []).map(teamOf);
+  cs.sort((a, b) => (a.home === b.home ? 0 : a.home ? 1 : -1)); /* away first, home second */
+  return { id:String(e.id), date:new Date(e.date), state:st.state || 'pre', short:st.shortDetail || st.detail || '',
+    done:!!st.completed, teams:cs, venue:(comp.venue && comp.venue.fullName) || '' };
+}
+function logoHTML(t, cls) {
+  if (t && t.logo) return '<img class="logo ' + (cls||'') + '" src="' + esc(t.logo) + '" alt="" loading="lazy">';
+  const sz = cls === 'big' ? 84 : cls === 'mid' ? 56 : 34;
+  return '<span class="logo ph ' + (cls||'') + '" style="width:' + sz + 'px;height:' + sz + 'px;background:' + esc(t ? t.color : '#334') + '">' + esc(t ? t.abbr : '') + '</span>';
+}
+
+/* ---------- loading ---------- */
+async function loadScores(k, offsets) {
+  offsets = offsets || [-2,-1,0,1,2,3,4];
+  const res = await Promise.allSettled(offsets.map(o => getJSON(lurl(k, 'scoreboard?dates=' + ymd(o)))));
+  const ok = res.filter(r => r.status === 'fulfilled');
+  if (!ok.length) { S.err[k] = true; return; }
+  S.err[k] = false;
+  const map = new Map((S.games[k] || []).map(g => [g.id, g]));
+  ok.forEach(r => (r.value.events || []).forEach(e => map.set(String(e.id), gameOf(e))));
+  S.games[k] = [...map.values()].sort((a, b) => a.date - b.date);
+  S.updated = new Date();
+}
+async function loadTeams(k) {
+  if (S.teams[k]) return S.teams[k];
+  const j = await getJSON(lurl(k, 'teams'));
+  const list = (((j.sports || [])[0] || {}).leagues || [{}])[0].teams || [];
+  S.teams[k] = list.map(x => teamOf({team:x.team})).sort((a, b) => a.name.localeCompare(b.name));
+  return S.teams[k];
+}
+async function loadLadder(k) {
+  const j = await getJSON(API2 + LEAGUES[k].sport + '/' + LEAGUES[k].lg + '/standings');
+  const groups = (j.children && j.children.length ? j.children : [j]).map(g => ({
+    name: g.name || g.abbreviation || '',
+    rows: ((g.standings || {}).entries || []).map(en => {
+      const st = {}; (en.stats || []).forEach(s => { st[s.name] = s; if (s.type) st[s.type] = st[s.type] || s; });
+      return { team:teamOf({team:en.team}), st };
+    })
+  }));
+  groups.forEach(g => {
+    const num = (r, n) => r.st[n] ? Number(r.st[n].value) : NaN;
+    g.rows.sort((a, b) => {
+      for (const n of ['rank','playoffSeed']) { const x = num(a,n), y = num(b,n); if (!isNaN(x) && !isNaN(y) && x !== y) return x - y; }
+      for (const n of ['points','winPercent','pointDifferential','differential']) { const x = num(a,n), y = num(b,n); if (!isNaN(x) && !isNaN(y) && x !== y) return y - x; }
+      return 0;
+    });
+  });
+  S.ladder[k] = groups;
+}
+
+/* ---------- favourites ---------- */
+const isFav = (k, id) => favs.some(f => f.k === k && f.id === id);
+function toggleFav(k, t) {
+  if (isFav(k, t.id)) favs = favs.filter(f => !(f.k === k && f.id === t.id));
+  else favs.push({k, id:t.id, name:t.name, short:t.short, abbr:t.abbr, logo:t.logo, color:t.color});
+  saveFavs(); renderHome(); renderDetail();
+}
+async function seedFavs() {
+  try { if (localStorage.getItem('cooper-favs')) return; } catch(e) {}
+  for (const [k, word] of DEFAULT_FAVS) {
+    try {
+      const t = (await loadTeams(k)).find(x => x.name.includes(word));
+      if (t && !isFav(k, t.id)) favs.push({k, id:t.id, name:t.name, short:t.short, abbr:t.abbr, logo:t.logo, color:t.color});
+    } catch(e) {}
+  }
+  saveFavs(); renderHome();
+}
+
+/* ---------- screens ---------- */
+function go(screen) { $('app').dataset.screen = screen; window.scrollTo(0, 0); $(screen === 'home' ? 'home' : screen).scrollTop = 0; }
+
+function renderHome() {
+  let h = '<h1 class="title">Cooper\'s Sports</h1>';
+  for (const [gk, g] of Object.entries(GROUPS)) {
+    const on = LEAGUES[S.league].group === gk;
+    h += '<button class="sport" data-group="' + gk + '" style="' + (on ? 'background:' + g.color + ';color:' + g.ink : '') + '">'
+      + '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="' + (on ? g.ink : g.color) + '" stroke-width="1.6" aria-hidden="true">' + g.icon + '</svg>'
+      + '<span><b>' + g.name + '</b><small>' + g.leagues.map(x => LEAGUES[x].name).join(' · ') + '</small></span></button>';
+    if (on && g.leagues.length > 1) h += '<div class="leagues">' + g.leagues.map(x => '<button class="pill' + (x === S.league ? ' on' : '') + '" data-league="' + x + '">' + LEAGUES[x].name + '</button>').join('') + '</div>';
+  }
+  h += '<div class="lbl">My teams</div>';
+  h += favs.length ? favs.map((f, i) => '<button class="fav" data-fav="' + i + '">' + logoHTML(f) + '<span>' + esc(f.name) + '</span></button>').join('')
+    : '<p style="color:var(--dim);font-size:14px">Tap the star on any team to add it here.</p>';
+  if ('Notification' in window && Notification.permission === 'default')
+    h += '<button class="pill" data-notify="1" style="margin-top:12px">Turn on game alerts</button>';
+  $('home').innerHTML = h;
+}
+
+function gameCard(g) {
+  const sel = S.sel && S.sel.type === 'game' && S.sel.id === g.id;
+  const post = g.state === 'post';
+  const rows = g.teams.map(t => '<div class="row' + (post && !t.winner && g.teams.some(x => x.winner) ? ' lose' : '') + '">' + logoHTML(t)
+    + '<span class="nm">' + esc(t.short) + '</span><span class="sc">' + (g.state === 'pre' ? '' : esc(t.score)) + '</span></div>').join('');
+  const st = g.state === 'in' ? '<div class="st live"><span class="dot"></span>' + esc(g.short) + '</div>'
+    : g.state === 'pre' ? '<div class="st">' + timeStr(g.date) + ' Sydney time' + (g.venue ? ' · ' + esc(g.venue) : '') + '</div>'
+    : '<div class="st">' + esc(g.short || 'Final') + '</div>';
+  return '<button class="game' + (sel ? ' sel' : '') + '" data-game="' + g.id + '">' + rows + st + '</button>';
+}
+
+function renderList() {
+  const k = S.league, lg = LEAGUES[k];
+  let h = '<div class="head"><button class="back" data-go="home" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><h1 style="font-size:28px">' + lg.name + '</h1></div>';
+  h += '<div class="tabs">' + [['scores','Scores'],['ladder','Ladder'],['teams','Teams']].map(([t, n]) => '<button class="pill' + (S.tab === t ? ' on' : '') + '" data-tab="' + t + '">' + n + '</button>').join('') + '</div>';
+  if (S.tab === 'scores') {
+    const gs = S.games[k];
+    if (!gs) h += '<p class="msg">Loading games…</p>';
+    else if (S.err[k] && !gs.length) h += '<p class="msg">Couldn\'t load ' + esc(lg.name) + ' games right now. Check the internet and try again.</p>';
+    else if (!gs.length) h += '<p class="empty">No ' + esc(lg.name) + ' games this week.' + (k === 'nrl' ? '<br>The NRL season starts in March.' : '') + '</p>';
+    else {
+      const live = gs.filter(g => g.state === 'in');
+      if (live.length) h += '<div class="lbl" style="color:var(--orange)"><span class="dot"></span>Live now</div>' + live.map(gameCard).join('');
+      const byDay = {};
+      gs.filter(g => g.state !== 'in').forEach(g => (byDay[dayKey(g.date)] = byDay[dayKey(g.date)] || []).push(g));
+      const today = dayKey(new Date());
+      const keys = Object.keys(byDay).sort();
+      const future = keys.filter(x => x >= today), past = keys.filter(x => x < today).reverse();
+      [...future, ...past].forEach(d => { h += '<div class="lbl">' + esc(dayLabel(d)) + '</div>' + byDay[d].map(gameCard).join(''); });
+    }
+    if (S.updated) h += '<div class="upd">Updated ' + timeStr(S.updated) + ' · refreshes by itself</div>';
+  } else if (S.tab === 'ladder') {
+    const lad = S.ladder[k];
+    if (!lad) h += '<p class="msg">Loading ladder…</p>';
+    else if (lad === 'err') h += '<p class="msg">Couldn\'t load the ladder right now.</p>';
+    else {
+      const cols = isBB(k) ? [['wins','W'],['losses','L'],['winPercent','PCT'],['gamesBehind','GB']]
+        : lg.sport === 'soccer' ? [['gamesPlayed','P'],['wins','W'],['ties','D'],['losses','L'],['pointDifferential','GD'],['points','PTS']]
+        : [['gamesPlayed','P'],['wins','W'],['losses','L'],['ties','D'],['pointDifferential','DIFF'],['points','PTS']];
+      lad.forEach(g => {
+        if (lad.length > 1) h += '<div class="lbl">' + esc(g.name) + '</div>';
+        h += '<div class="scroll"><table><thead><tr><th>#</th><th>Team</th>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '</tr></thead><tbody>'
+          + g.rows.map((r, i) => '<tr data-team="' + esc(r.team.id) + '" style="cursor:pointer"><td>' + (i+1) + '</td><td><span class="tname">' + (r.team.logo ? '<img src="' + esc(r.team.logo) + '" alt="">' : '') + esc(r.team.short) + '</span></td>'
+            + cols.map(c => '<td>' + esc(r.st[c[0]] ? r.st[c[0]].displayValue : '–') + '</td>').join('') + '</tr>').join('')
+          + '</tbody></table></div>';
+      });
+    }
+  } else {
+    const ts = S.teams[k];
+    if (!ts) h += '<p class="msg">Loading teams…</p>';
+    else if (ts === 'err') h += '<p class="msg">Couldn\'t load teams right now.</p>';
+    else h += '<div class="grid">' + ts.map(t => '<button class="tm" data-team="' + esc(t.id) + '">' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="">' : logoHTML(t, 'mid')) + esc(t.short) + '</button>').join('') + '</div>';
+  }
+  $('list').innerHTML = h;
+}
+
+function renderDetail() {
+  const el = $('detail'), d = S.detail;
+  const back = '<button class="back" data-go="list" aria-label="Back" style="background:rgba(0,0,0,.3);margin-bottom:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>';
+  if (!S.sel) { el.style.background = ''; el.style.color = ''; el.innerHTML = '<p class="empty">Tap a game to see the scores and player stats,<br>or tap a team to see its games.</p>'; return; }
+  if (!d || d.key !== S.sel.type + S.sel.id) { el.innerHTML = back + '<p class="msg">Loading…</p>'; return; }
+  if (d.err) { el.innerHTML = back + '<p class="msg">Couldn\'t load this right now. Try again in a minute.</p>'; return; }
+  if (S.sel.type === 'team') return renderTeam(el, back, d);
+  renderGame(el, back, d);
+}
+
+function renderTeam(el, back, d) {
+  const t = d.team, bg = t.color, ink = inkOn(bg), card = shade(bg);
+  el.style.background = bg; el.style.color = ink;
+  const fav = isFav(S.sel.k, t.id);
+  let h = back + '<div style="display:flex;align-items:center;gap:16px">' + logoHTML(t, 'big')
+    + '<div><h1 style="font-size:26px;line-height:1.1">' + esc(t.name) + '</h1><div style="font-weight:600;margin-top:4px">' + esc([LEAGUES[S.sel.k].name, d.record, d.standing].filter(Boolean).join(' · ')) + '</div></div></div>'
+    + '<button class="star" data-star="1" style="background:' + (fav ? ink : card) + ';color:' + (fav ? bg : ink) + '">' + (fav ? '★ My team' : '☆ Add to my teams') + '</button>';
+  const now = Date.now();
+  const up = d.games.filter(g => g.state !== 'post' && (g.state === 'in' || g.date >= now - 3*36e5)).slice(0, 6);
+  const past = d.games.filter(g => g.state === 'post').slice(-6).reverse();
+  const opp = g => { const me = g.teams.find(x => x.id === t.id), o = g.teams.find(x => x.id !== t.id); return { me, o, where: me && me.home ? 'vs' : 'at' }; };
+  h += '<div class="lbl" style="color:inherit">Upcoming · Sydney time</div>';
+  h += up.length ? up.map(g => { const x = opp(g); return '<button class="box" data-game="' + g.id + '" style="display:flex;width:100%;justify-content:space-between;align-items:center;background:' + card + ';text-align:left"><span><b>' + x.where + ' ' + esc(x.o ? x.o.short : '') + '</b><br><small>' + (x.me && x.me.home ? 'Home' : 'Away') + '</small></span><span style="text-align:right">'
+      + (g.state === 'in' ? '<b><span class="dot"></span>LIVE</b><br><small>' + esc(x.me ? x.me.score : '') + '–' + esc(x.o ? x.o.score : '') + ' · ' + esc(g.short) + '</small>' : '<b>' + dateStr(g.date) + '</b><br><small style="font-weight:700">' + timeStr(g.date) + '</small>') + '</span></button>'; }).join('')
+    : '<p style="opacity:.85">No games coming up yet.' + (S.sel.k === 'nrl' ? ' The NRL draw for next season will show here.' : '') + '</p>';
+  h += '<div class="lbl" style="color:inherit">Recent results</div>';
+  h += past.length ? past.map(g => { const x = opp(g); const w = x.me && x.me.winner, l = x.o && x.o.winner;
+      return '<button class="box" data-game="' + g.id + '" style="display:flex;width:100%;justify-content:space-between;align-items:center;background:' + card + ';text-align:left"><span><b>' + x.where + ' ' + esc(x.o ? x.o.short : '') + '</b><br><small>' + dateStr(g.date) + '</small></span><b>'
+      + (w || l ? '<span style="display:inline-block;width:24px;text-align:center;border-radius:6px;margin-right:6px;background:' + (w ? ink : 'rgba(0,0,0,.35)') + ';color:' + (w ? bg : '#fff') + '">' + (w ? 'W' : 'L') + '</span>' : '')
+      + esc(x.me ? x.me.score : '') + '–' + esc(x.o ? x.o.score : '') + '</b></button>'; }).join('')
+    : '<p style="opacity:.85">No results yet this season.</p>';
+  el.innerHTML = h;
+}
+
+function renderGame(el, back, d) {
+  const g = d.game, home = g.teams[1] || g.teams[0] || {color:'#1A2129'}, bg = home.color, ink = inkOn(bg), card = shade(bg);
+  el.style.background = bg; el.style.color = ink;
+  const st = g.state === 'in' ? '<span class="dot"></span>LIVE · ' + esc(g.short) : g.state === 'pre' ? dateStr(g.date) + ' · ' + timeStr(g.date) + ' Sydney' : esc(g.short || 'Final');
+  const score = g.state === 'pre' ? 'vs' : esc(g.teams[0] ? g.teams[0].score : '') + ' – ' + esc(g.teams[1] ? g.teams[1].score : '');
+  let h = back + '<div class="hero" style="background:' + card + '">'
+    + (g.teams[0] ? '<button data-team="' + esc(g.teams[0].id) + '">' + logoHTML(g.teams[0], 'mid') + esc(g.teams[0].short) + '</button>' : '')
+    + '<div><div class="big">' + score + '</div><div style="font-size:13px;font-weight:700;margin-top:6px">' + st + '</div></div>'
+    + (g.teams[1] ? '<button data-team="' + esc(g.teams[1].id) + '">' + logoHTML(g.teams[1], 'mid') + esc(g.teams[1].short) + '</button>' : '') + '</div>';
+  if (g.venue) h += '<p style="margin:-6px 0 12px;font-size:13px;opacity:.85;text-align:center">' + esc(g.venue) + '</p>';
+  if (d.box && d.box.length) {
+    const bt = Math.min(S.boxTeam, d.box.length - 1);
+    h += '<div class="tabs">' + d.box.map((b, i) => '<button class="pill" data-box="' + i + '" style="background:' + (i === bt ? ink : card) + ';color:' + (i === bt ? bg : ink) + '">' + esc(b.team) + ' players</button>').join('') + '</div>';
+    const b = d.box[bt], want = ['MIN','PTS','REB','AST','3PT','STL','BLK'];
+    const idx = want.map(w => [w, b.labels.indexOf(w)]).filter(x => x[1] >= 0);
+    h += '<div class="scroll" style="background:' + card + ';border-radius:16px;padding:4px 8px"><table><thead><tr><th>#</th><th>Player</th>' + idx.map(x => '<th>' + x[0] + '</th>').join('') + '</tr></thead><tbody>'
+      + b.players.map(p => '<tr><td>' + esc(p.jersey) + '</td><td style="font-weight:600;white-space:normal">' + esc(p.name) + '</td>'
+        + (p.stats.length ? idx.map(x => '<td' + (x[0] === 'PTS' ? ' style="font-weight:700"' : '') + '>' + esc(p.stats[x[1]]) + '</td>').join('') : '<td colspan="' + idx.length + '" style="opacity:.7">Didn\'t play</td>') + '</tr>').join('')
+      + '</tbody></table></div>';
+  } else if (d.events && d.events.length) {
+    h += '<div class="lbl" style="color:inherit">What happened</div>' + d.events.map(e => '<div class="box" style="background:' + card + '"><b>' + esc(e.clock) + '</b> ' + esc(e.text) + '</div>').join('');
+  } else if (g.state === 'pre') {
+    h += '<p class="msg">Player stats show up here once the game starts.</p>';
+  } else {
+    h += '<p class="msg">No player stats for this game.</p>';
+  }
+  el.innerHTML = h;
+}
+
+/* ---------- actions ---------- */
+async function openGame(k, id) {
+  S.sel = {type:'game', id, k}; S.boxTeam = 0; go('detail'); renderDetail(); renderList();
+  await fetchGame(k, id);
+}
+async function fetchGame(k, id) {
+  try {
+    const j = await getJSON(lurl(k, 'summary?event=' + id));
+    const hdr = j.header || {};
+    const game = gameOf({id, date:(hdr.competitions && hdr.competitions[0] && hdr.competitions[0].date) || hdr.date || Date.now(), competitions:hdr.competitions, status:(hdr.competitions && hdr.competitions[0] && hdr.competitions[0].status)});
+    if (!game.venue && j.gameInfo && j.gameInfo.venue) game.venue = j.gameInfo.venue.fullName || '';
+    const cached = (S.games[k] || []).find(g => g.id === id);
+    if (cached) game.teams.forEach(t => { const c = cached.teams.find(x => x.id === t.id); if (c && !t.logo) t.logo = c.logo; });
+    const box = ((j.boxscore || {}).players || []).map(p => {
+      const s = (p.statistics || [])[0] || {};
+      return { team:(p.team && (p.team.shortDisplayName || p.team.displayName)) || '', labels:s.labels || s.names || [],
+        players:(s.athletes || []).map(a => ({ name:(a.athlete && (a.athlete.displayName || a.athlete.shortName)) || '', jersey:(a.athlete && a.athlete.jersey) || '', stats:a.stats || [] })) };
+    }).filter(b => b.players.length);
+    const awayName = game.teams[0] && game.teams[0].short;
+    box.sort((a, b) => (a.team === awayName ? -1 : b.team === awayName ? 1 : 0));
+    const events = (j.keyEvents || []).filter(e => e.scoringPlay || /goal|try|card/i.test((e.type && e.type.text) || ''))
+      .map(e => ({ clock:(e.clock && e.clock.displayValue) || '', text:e.text || (e.type && e.type.text) || '' }));
+    if (S.sel && S.sel.type === 'game' && S.sel.id === id) { S.detail = {key:'game' + id, game, box, events}; renderDetail(); }
+  } catch(e) {
+    if (S.sel && S.sel.id === id) { S.detail = {key:'game' + id, err:true}; renderDetail(); }
+  }
+}
+async function openTeam(k, id) {
+  S.sel = {type:'team', id, k}; go('detail'); renderDetail();
+  try {
+    const [info, sch] = await Promise.all([getJSON(lurl(k, 'teams/' + id)), getJSON(lurl(k, 'teams/' + id + '/schedule'))]);
+    const tm = teamOf({team:info.team || {}});
+    const rec = info.team && info.team.record && info.team.record.items && info.team.record.items[0] ? info.team.record.items[0].summary : '';
+    const games = (sch.events || []).map(gameOf).sort((a, b) => a.date - b.date);
+    if (S.sel && S.sel.id === id) { S.detail = {key:'team' + id, team:tm, record:rec, standing:(info.team && info.team.standingSummary) || '', games}; renderDetail(); }
+  } catch(e) {
+    if (S.sel && S.sel.id === id) { S.detail = {key:'team' + id, err:true}; renderDetail(); }
+  }
+}
+async function setLeague(k) {
+  S.league = k; S.tab = 'scores'; renderHome(); renderList(); go('list');
+  if (!S.games[k]) { await loadScores(k); if (S.league === k) renderList(); }
+}
+async function setTab(t) {
+  S.tab = t; renderList(); const k = S.league;
+  try {
+    if (t === 'ladder' && (!S.ladder[k] || S.ladder[k] === 'err')) await loadLadder(k);
+    if (t === 'teams' && (!S.teams[k] || S.teams[k] === 'err')) await loadTeams(k);
+  } catch(e) { if (t === 'ladder') S.ladder[k] = 'err'; else S.teams[k] = 'err'; }
+  if (S.league === k && S.tab === t) renderList();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,tr[data-team]'); if (!b) return;
+  const ds = b.dataset;
+  if (ds.go) return go(ds.go);
+  if (ds.group) return setLeague(GROUPS[ds.group].leagues[0]);
+  if (ds.league) return setLeague(ds.league);
+  if (ds.tab) return setTab(ds.tab);
+  if (ds.fav) { const f = favs[+ds.fav]; if (f) { S.league = f.k; renderHome(); setLeague(f.k).catch(() => {}); return openTeam(f.k, f.id); } }
+  if (ds.notify) { try { Notification.requestPermission().then(() => renderHome()); } catch(e) {} return; }
+  if (ds.gk) { S.league = ds.gk; renderHome(); renderList(); return openGame(ds.gk, ds.game); }
+  if (ds.game) { const k =S.sel && S.sel.k && S.sel.type === 'team' ? S.sel.k : S.league; return openGame(k, ds.game); }
+  if (ds.team) { const k = S.sel && S.sel.k && S.detail && S.detail.game ? S.sel.k : S.league; return openTeam(k, ds.team); }
+  if (ds.box) { S.boxTeam = +ds.box; return renderDetail(); }
+  if (ds.star && S.detail && S.detail.team) return toggleFav(S.sel.k, S.detail.team);
+});
+
+/* ---------- my-team alerts: banner when a favourite is playing now or later today ---------- */
+const alerted = new Set();
+async function checkAlerts() {
+  const ks = [...new Set(favs.map(f => f.k))];
+  for (const k of ks) { try { await loadScores(k, [-1,0,1]); } catch(e) {} }
+  const now = Date.now(), items = [];
+  for (const k of ks) {
+    for (const g of S.games[k] || []) {
+      const f = favs.find(f => f.k === k && g.teams.some(t => t.id === f.id)); if (!f) continue;
+      const soon = g.state === 'pre' && g.date - now < 12*36e5 && g.date - now > -36e5;
+      if (g.state !== 'in' && !soon) continue;
+      const me = g.teams.find(t => t.id === f.id), o = g.teams.find(t => t.id !== f.id);
+      items.push({k, g, me, o, live:g.state === 'in'});
+      if (g.state === 'in' && !alerted.has(g.id)) {
+        alerted.add(g.id);
+        try { if ('Notification' in window && Notification.permission === 'granted') new Notification((me.short || me.name) + ' are playing now!', {body:'vs ' + (o ? o.short : '') + ' · ' + g.short, icon:me.logo || undefined}); } catch(e) {}
+      }
+    }
+  }
+  items.sort((a, b) => (b.live - a.live) || (a.g.date - b.g.date));
+  $('alert').innerHTML = items.slice(0, 4).map(x => {
+    const bg = x.me.color, ink = inkOn(bg);
+    const txt = x.live ? '<span class="dot"></span>' + esc(x.me.short) + ' are playing now! ' + esc(x.me.score) + '–' + esc(x.o ? x.o.score : '') + ' · ' + esc(x.g.short)
+      : esc(x.me.short) + ' play ' + esc(x.o ? x.o.short : '') + ' at ' + timeStr(x.g.date) + (dayKey(x.g.date) === dayKey(new Date()) ? ' today' : ' ' + dateStr(x.g.date));
+    return '<button class="al" data-game="' + x.g.id + '" data-gk="' + x.k + '" style="background:' + bg + ';color:' + ink + '">' + (x.me.logo ? '<img src="' + esc(x.me.logo) + '" alt="">' : '') + '<span>' + txt + '</span></button>';
+  }).join('');
+}
+
+/* ---------- auto refresh: every minute when something is live, else every 5 minutes ---------- */
+let tick = 0;
+setInterval(async () => {
+  tick++;
+  const k = S.league, live = (S.games[k] || []).some(g => g.state === 'in');
+  if (live || tick % 5 === 0) { await loadScores(k, live ? [-1,0,1] : undefined); renderList(); }
+  if (S.sel && S.sel.type === 'game') { const g = S.detail && S.detail.game; if (g && g.state === 'in') fetchGame(S.sel.k, S.sel.id); }
+  const favLive = /dot/.test($('alert').innerHTML);
+  if (favLive || tick % 5 === 0) checkAlerts();
+}, 60000);
+
+renderHome(); renderList(); renderDetail();
+const wide = matchMedia('(min-width:900px)').matches;
+loadScores('nba').then(() => { renderList(); if (wide) { const g = (S.games.nba || []).find(x => x.state === 'in'); if (g) openGame('nba', g.id); } });
+seedFavs().then(checkAlerts);
+}
+</script>
+</body>
+</html>
