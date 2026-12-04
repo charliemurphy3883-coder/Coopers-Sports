@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cooper's Sports</title>
-<!-- version: v1.2 (5 Dec 2026) -->
+<!-- version: v1.3 (5 Dec 2026) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
@@ -116,7 +116,7 @@ const DEFAULT_FAVS = [['nba','Warriors'],['liga','Barcelona'],['nrl','Panthers']
 const API = 'https://site.api.espn.com/apis/site/v2/sports/';
 const API2 = 'https://site.api.espn.com/apis/v2/sports/';
 const TZ = 'Australia/Sydney';
-const VERSION = 'v1.2 · 5 Dec 2026';
+const VERSION = 'v1.3 · 5 Dec 2026';
 
 const S = { league:'nba', tab:'results', sel:null, boxTeam:0, shotPlayer:null,
   games:{}, teams:{}, ladder:{}, detail:null, err:{}, updated:null };
@@ -437,8 +437,10 @@ async function fetchGame(k, id) {
       .map(e => ({ clock:(e.clock && e.clock.displayValue) || '', text:e.text || (e.type && e.type.text) || '' }));
     const shots = (j.plays || []).filter(pl => pl.shootingPlay && pl.coordinate && !/free throw/i.test((pl.type && pl.type.text) || '') && !/free throw/i.test(pl.text || ''))
       .map(pl => { let x = Number(pl.coordinate.x), y = Number(pl.coordinate.y);
-        if (!(x >= 0 && x <= 50 && y >= 0 && y <= 94)) return null;
-        if (y > 47) { y = 94 - y; x = 50 - x; }
+        /* ESPN measures y in feet from the hoop (not the baseline), x across the court 0-50 */
+        if (!(x >= -2 && x <= 52 && y >= -8 && y <= 90)) return null;
+        if (y > 42) { y = 84 - y; x = 50 - x; }
+        y = Math.max(0.5, Math.min(46.5, y + 5.25)); x = Math.max(0.5, Math.min(49.5, x));
         const who = (pl.participants || [])[0];
         return { x, y, made:!!pl.scoringPlay, pid:String((who && who.athlete && who.athlete.id) || ''), tid:String((pl.team && pl.team.id) || ''), text:pl.text || '' };
       }).filter(Boolean);
