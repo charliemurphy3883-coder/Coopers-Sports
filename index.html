@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cooper's Sports</title>
+<!-- version: v1.1 (5 Dec 2026) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
@@ -110,6 +111,7 @@ const DEFAULT_FAVS = [['nba','Warriors'],['liga','Barcelona'],['nrl','Panthers']
 const API = 'https://site.api.espn.com/apis/site/v2/sports/';
 const API2 = 'https://site.api.espn.com/apis/v2/sports/';
 const TZ = 'Australia/Sydney';
+const VERSION = 'v1.1 · 5 Dec 2026';
 
 const S = { league:'nba', tab:'results', sel:null, boxTeam:0,
   games:{}, teams:{}, ladder:{}, detail:null, err:{}, updated:null };
@@ -255,6 +257,7 @@ function renderHome() {
     : '<p style="color:var(--dim);font-size:14px">Tap the star on any team to add it here.</p>';
   if ('Notification' in window && Notification.permission === 'default')
     h += '<button class="pill" data-notify="1" style="margin-top:12px">Turn on game alerts</button>';
+  h += '<p style="margin-top:28px;font-size:12px;color:var(--dim)">Cooper\'s Sports ' + VERSION + '</p>';
   $('home').innerHTML = h;
 }
 
