@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cooper's Sports</title>
-<!-- version: v1.1 (5 Dec 2026) -->
+<!-- version: v1.2 (5 Dec 2026) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
@@ -81,6 +81,11 @@ tbody tr{border-top:1px solid rgba(255,255,255,.08)}
 .upd{font-size:12px;color:var(--dim);margin-top:16px;text-align:center}
 .scroll{overflow-x:auto}
 .empty{opacity:.75;text-align:center;padding:40px 10px}
+.court{background:#F3E3C3;border-radius:16px;padding:10px;margin-top:10px;color:#2B2116}
+.court svg{display:block;width:100%;height:auto;max-width:520px;margin:0 auto}
+.court .key{display:flex;gap:16px;justify-content:center;font-size:13px;font-weight:600;margin-top:6px;flex-wrap:wrap}
+tr[data-shot]{cursor:pointer}
+tr.picked td{background:rgba(255,255,255,.18)}
 </style>
 </head>
 <body>
@@ -111,9 +116,9 @@ const DEFAULT_FAVS = [['nba','Warriors'],['liga','Barcelona'],['nrl','Panthers']
 const API = 'https://site.api.espn.com/apis/site/v2/sports/';
 const API2 = 'https://site.api.espn.com/apis/v2/sports/';
 const TZ = 'Australia/Sydney';
-const VERSION = 'v1.1 · 5 Dec 2026';
+const VERSION = 'v1.2 · 5 Dec 2026';
 
-const S = { league:'nba', tab:'results', sel:null, boxTeam:0,
+const S = { league:'nba', tab:'results', sel:null, boxTeam:0, shotPlayer:null,
   games:{}, teams:{}, ladder:{}, detail:null, err:{}, updated:null };
 let favs = [];
 try { favs = JSON.parse(localStorage.getItem('cooper-favs') || 'null') || []; } catch(e) { favs = []; }
@@ -351,6 +356,33 @@ function renderTeam(el, back, d) {
   el.innerHTML = h;
 }
 
+function shotChart(d, b) {
+  const all = (d.shots || []).filter(x => !b.tid || x.tid === b.tid);
+  if (!(d.shots || []).length) return '<p style="font-size:13px;opacity:.8;margin-top:10px">Shot spots aren\'t available for this game.</p>';
+  const pl = S.shotPlayer && b.players.find(p => p.id === S.shotPlayer);
+  const list = pl ? all.filter(x => x.pid === pl.id) : all;
+  const made = list.filter(x => x.made).length;
+  const S8 = 10, X = v => (v * S8).toFixed(1), Y = v => ((47 - v) * S8).toFixed(1);
+  const arc = 'M ' + X(3) + ' ' + Y(0) + ' L ' + X(3) + ' ' + Y(14.2) + ' A ' + (23.75*S8) + ' ' + (23.75*S8) + ' 0 0 1 ' + X(47) + ' ' + Y(14.2) + ' L ' + X(47) + ' ' + Y(0);
+  let g = '<g fill="none" stroke="#2B2116" stroke-width="2">'
+    + '<rect x="1" y="1" width="' + (50*S8-2) + '" height="' + (47*S8-2) + '"/>'
+    + '<rect x="' + X(17) + '" y="' + Y(19) + '" width="' + (16*S8) + '" height="' + (19*S8) + '"/>'
+    + '<circle cx="' + X(25) + '" cy="' + Y(19) + '" r="' + (6*S8) + '"/>'
+    + '<path d="' + arc + '"/>'
+    + '<path d="M ' + X(21) + ' ' + Y(5.25) + ' A ' + (4*S8) + ' ' + (4*S8) + ' 0 0 1 ' + X(29) + ' ' + Y(5.25) + '"/>'
+    + '<line x1="' + X(22) + '" y1="' + Y(4) + '" x2="' + X(28) + '" y2="' + Y(4) + '" stroke-width="3"/>'
+    + '<circle cx="' + X(25) + '" cy="' + Y(5.25) + '" r="' + (0.75*S8) + '" stroke="#E2531E"/>'
+    + '<circle cx="' + X(25) + '" cy="' + Y(47) + '" r="' + (6*S8) + '"/></g>';
+  list.forEach(s => {
+    const cx = X(s.x), cy = Y(s.y);
+    g += s.made ? '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#1E9E5A" stroke="#fff" stroke-width="1.5"><title>' + esc(s.text) + '</title></circle>'
+      : '<g stroke="#D9342B" stroke-width="3.5" stroke-linecap="round"><title>' + esc(s.text) + '</title><line x1="' + (cx-6) + '" y1="' + (cy-6) + '" x2="' + (+cx+6) + '" y2="' + (+cy+6) + '"/><line x1="' + (cx-6) + '" y1="' + (+cy+6) + '" x2="' + (+cx+6) + '" y2="' + (cy-6) + '"/></g>';
+  });
+  return '<div class="court"><div style="font-weight:700;text-align:center;margin-bottom:6px">Shot chart · ' + esc(pl ? pl.name : b.team + ' (whole team)') + ' · ' + made + ' of ' + list.length + ' made</div>'
+    + '<svg viewBox="0 0 ' + (50*S8) + ' ' + (47*S8) + '" role="img" aria-label="Basketball half court showing where shots were taken">' + g + '</svg>'
+    + '<div class="key"><span><svg width="14" height="14" viewBox="0 0 14 14" style="display:inline;vertical-align:-2px"><circle cx="7" cy="7" r="6" fill="#1E9E5A"/></svg> Made</span><span><svg width="14" height="14" viewBox="0 0 14 14" style="display:inline;vertical-align:-2px"><path d="M2 2L12 12M2 12L12 2" stroke="#D9342B" stroke-width="3"/></svg> Missed</span><span>' + (pl ? 'Tap the player again to see the whole team' : 'Tap a player to see just their shots') + '</span></div></div>';
+}
+
 function renderGame(el, back, d) {
   const g = d.game, home = g.teams[1] || g.teams[0] || {color:'#1A2129'}, bg = home.color, ink = inkOn(bg), card = shade(bg);
   el.style.background = bg; el.style.color = ink;
@@ -367,9 +399,10 @@ function renderGame(el, back, d) {
     const b = d.box[bt], want = ['MIN','PTS','REB','AST','3PT','STL','BLK'];
     const idx = want.map(w => [w, b.labels.indexOf(w)]).filter(x => x[1] >= 0);
     h += '<div class="scroll" style="background:' + card + ';border-radius:16px;padding:4px 8px"><table><thead><tr><th>#</th><th>Player</th>' + idx.map(x => '<th>' + x[0] + '</th>').join('') + '</tr></thead><tbody>'
-      + b.players.map(p => '<tr><td>' + esc(p.jersey) + '</td><td style="font-weight:600;white-space:normal">' + esc(p.name) + '</td>'
+      + b.players.map(p => '<tr data-shot="' + esc(p.id) + '"' + (S.shotPlayer === p.id ? ' class="picked"' : '') + '><td>' + esc(p.jersey) + '</td><td style="font-weight:600;white-space:normal">' + esc(p.name) + '</td>'
         + (p.stats.length ? idx.map(x => '<td' + (x[0] === 'PTS' ? ' style="font-weight:700"' : '') + '>' + esc(p.stats[x[1]]) + '</td>').join('') : '<td colspan="' + idx.length + '" style="opacity:.7">Didn\'t play</td>') + '</tr>').join('')
       + '</tbody></table></div>';
+    h += shotChart(d, b);
   } else if (d.events && d.events.length) {
     h += '<div class="lbl" style="color:inherit">What happened</div>' + d.events.map(e => '<div class="box" style="background:' + card + '"><b>' + esc(e.clock) + '</b> ' + esc(e.text) + '</div>').join('');
   } else if (g.state === 'pre') {
@@ -382,7 +415,7 @@ function renderGame(el, back, d) {
 
 /* ---------- actions ---------- */
 async function openGame(k, id) {
-  S.sel = {type:'game', id, k}; S.boxTeam = 0; go('detail'); renderDetail(); renderList();
+  S.sel = {type:'game', id, k}; S.boxTeam = 0; S.shotPlayer = null; go('detail'); renderDetail(); renderList();
   await fetchGame(k, id);
 }
 async function fetchGame(k, id) {
@@ -395,14 +428,21 @@ async function fetchGame(k, id) {
     if (cached) game.teams.forEach(t => { const c = cached.teams.find(x => x.id === t.id); if (c && !t.logo) t.logo = c.logo; });
     const box = ((j.boxscore || {}).players || []).map(p => {
       const s = (p.statistics || [])[0] || {};
-      return { team:(p.team && (p.team.shortDisplayName || p.team.displayName)) || '', labels:s.labels || s.names || [],
-        players:(s.athletes || []).map(a => ({ name:(a.athlete && (a.athlete.displayName || a.athlete.shortName)) || '', jersey:(a.athlete && a.athlete.jersey) || '', stats:a.stats || [] })) };
+      return { team:(p.team && (p.team.shortDisplayName || p.team.displayName)) || '', tid:String((p.team && p.team.id) || ''), labels:s.labels || s.names || [],
+        players:(s.athletes || []).map(a => ({ id:String((a.athlete && a.athlete.id) || ''), name:(a.athlete && (a.athlete.displayName || a.athlete.shortName)) || '', jersey:(a.athlete && a.athlete.jersey) || '', stats:a.stats || [] })) };
     }).filter(b => b.players.length);
     const awayName = game.teams[0] && game.teams[0].short;
     box.sort((a, b) => (a.team === awayName ? -1 : b.team === awayName ? 1 : 0));
     const events = (j.keyEvents || []).filter(e => e.scoringPlay || /goal|try|card/i.test((e.type && e.type.text) || ''))
       .map(e => ({ clock:(e.clock && e.clock.displayValue) || '', text:e.text || (e.type && e.type.text) || '' }));
-    if (S.sel && S.sel.type === 'game' && S.sel.id === id) { S.detail = {key:'game' + id, game, box, events}; renderDetail(); }
+    const shots = (j.plays || []).filter(pl => pl.shootingPlay && pl.coordinate && !/free throw/i.test((pl.type && pl.type.text) || '') && !/free throw/i.test(pl.text || ''))
+      .map(pl => { let x = Number(pl.coordinate.x), y = Number(pl.coordinate.y);
+        if (!(x >= 0 && x <= 50 && y >= 0 && y <= 94)) return null;
+        if (y > 47) { y = 94 - y; x = 50 - x; }
+        const who = (pl.participants || [])[0];
+        return { x, y, made:!!pl.scoringPlay, pid:String((who && who.athlete && who.athlete.id) || ''), tid:String((pl.team && pl.team.id) || ''), text:pl.text || '' };
+      }).filter(Boolean);
+    if (S.sel && S.sel.type === 'game' && S.sel.id === id) { S.detail = {key:'game' + id, game, box, events, shots}; renderDetail(); }
   } catch(e) {
     if (S.sel && S.sel.id === id) { S.detail = {key:'game' + id, err:true}; renderDetail(); }
   }
@@ -433,7 +473,7 @@ async function setTab(t) {
 }
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('button,tr[data-team]'); if (!b) return;
+  const b = e.target.closest('button,tr[data-team],tr[data-shot]'); if (!b) return;
   const ds = b.dataset;
   if (ds.go) return go(ds.go);
   if (ds.group) return setLeague(GROUPS[ds.group].leagues[0]);
@@ -444,7 +484,8 @@ document.addEventListener('click', e => {
   if (ds.gk) { S.league = ds.gk; renderHome(); renderList(); return openGame(ds.gk, ds.game); }
   if (ds.game) { const k =S.sel && S.sel.k && S.sel.type === 'team' ? S.sel.k : S.league; return openGame(k, ds.game); }
   if (ds.team) { const k = S.sel && S.sel.k && S.detail && S.detail.game ? S.sel.k : S.league; return openTeam(k, ds.team); }
-  if (ds.box) { S.boxTeam = +ds.box; return renderDetail(); }
+  if (ds.box) { S.boxTeam = +ds.box; S.shotPlayer = null; return renderDetail(); }
+  if (ds.shot !== undefined) { S.shotPlayer = S.shotPlayer === ds.shot ? null : ds.shot; return renderDetail(); }
   if (ds.star && S.detail && S.detail.team) return toggleFav(S.sel.k, S.detail.team);
 });
 
