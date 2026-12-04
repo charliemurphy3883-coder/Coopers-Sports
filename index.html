@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cooper's Sports</title>
-<!-- version: v1.4 (5 Dec 2026) -->
+<!-- version: v1.5 (5 Dec 2026) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
@@ -17,7 +17,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 .app{display:grid;flex:1;min-height:0}
-#alert:empty{display:none}
+#alert:empty,#newver:empty{display:none}
+#newver button{display:block;width:100%;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:#FF7A1A;color:#1A0E05;font-weight:700;text-align:center}
 #alert{padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;overflow-x:auto;background:#0B0F13}
 .al{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 14px;font-weight:700;font-size:14px;flex:none;min-height:44px}
 .al img{width:28px;height:28px;object-fit:contain}
@@ -90,6 +91,7 @@ tr.picked td{background:rgba(255,255,255,.18)}
 </style>
 </head>
 <body>
+<div id="newver"></div>
 <div id="alert" aria-live="polite"></div>
 <div class="app" id="app" data-screen="home">
   <section class="col" id="home"></section>
@@ -117,7 +119,7 @@ const DEFAULT_FAVS = [['nba','Warriors'],['liga','Barcelona'],['nrl','Panthers']
 const API = 'https://site.api.espn.com/apis/site/v2/sports/';
 const API2 = 'https://site.api.espn.com/apis/v2/sports/';
 const TZ = 'Australia/Sydney';
-const VERSION = 'v1.4 · 5 Dec 2026';
+const VERSION = 'v1.5 · 5 Dec 2026';
 
 const S = { league:'nba', tab:'results', sel:null, boxTeam:0, shotPlayer:null,
   games:{}, teams:{}, ladder:{}, detail:null, err:{}, updated:null };
@@ -478,6 +480,7 @@ async function setTab(t) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button,tr[data-team],tr[data-shot]'); if (!b) return;
   const ds = b.dataset;
+  if (ds.update) return location.replace(location.pathname + '?v=' + Date.now());
   if (ds.go) return go(ds.go);
   if (ds.group) return setLeague(GROUPS[ds.group].leagues[0]);
   if (ds.league) return setLeague(ds.league);
@@ -531,7 +534,17 @@ setInterval(async () => {
   if (favLive || tick % 5 === 0) checkAlerts();
 }, 60000);
 
-renderHome(); renderList(); renderDetail();
+async function checkUpdate() {
+  try {
+    const txt = await (await fetch(location.pathname + '?check=' + Date.now(), {cache:'no-store'})).text();
+    const m = txt.match(/const VERSION = '([^']+)'/);
+    if (m && m[1] !== VERSION) $('newver').innerHTML = '<button data-update="1">New version ' + esc(m[1].split(' ')[0]) + ' is ready. Tap to update</button>';
+  } catch(e) {}
+}
+setInterval(checkUpdate, 30*60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+
+renderHome(); renderList(); renderDetail(); checkUpdate();
 const wide = matchMedia('(min-width:900px)').matches;
 loadScores('nba').then(() => { renderList(); if (wide) { const g = (S.games.nba || []).find(x => x.state === 'in'); if (g) openGame('nba', g.id); } });
 seedFavs().then(checkAlerts);
